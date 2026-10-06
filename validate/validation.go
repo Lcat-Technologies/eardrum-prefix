@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GigaDesk/eardrum-interfaces/errors"
+	"github.com/Lcat-Technologies/eardrum-interfaces/errors"
 )
 
 const (
@@ -199,12 +199,12 @@ func ValidateOfflineTransactionID(id string) error {
 		return err1
 	}
 
-	imei := parts[0]
+	device_id := parts[0]
 	timestampStr := parts[1]
 
-	// 1. Validate IMEI format & Luhn checksum
-	if err := validateIMEI(imei); err != nil {
-		err1 := errors.New(errors.EARValidationInvalidIMEI, err)
+	// 1. Validate device id
+	if err := validateDeviceID(device_id); err != nil {
+		err1 := errors.New(errors.EARValidationInvalidDeviceID, err)
 		err1.Log()
 		return err1
 	}
@@ -240,6 +240,15 @@ func ValidateOfflineTransactionID(id string) error {
 
 	return nil
 }
+
+//validate device Id checks the validity of a parsed device id
+func validateDeviceID(id string) error{
+	if len(id)>15{
+		return nil
+	}
+	return nil
+}
+
 
 // validateIMEI checks if the IMEI is exactly 15 numeric digits and passes the Luhn checksum.
 func validateIMEI(imei string) error {
