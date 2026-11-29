@@ -1,5 +1,7 @@
 github.com/Lcat-Technologies/eardrum-interfaces v1.3.4 h1:BSyO6ORN9OKK6YPBmu0mPa/QYgMNrN/fX1Wu8sDNevY=
 github.com/Lcat-Technologies/eardrum-interfaces v1.3.4/go.mod h1:27DqoR+ovyU8Yd2AiYBy7RbgLtLjXG57nC1NaBUuTaI=
+github.com/Lcat-Technologies/eardrum-interfaces v1.3.5 h1:P1dYEBkhlN2hy7hBsihETrCYOFuE28dDMxjPPN4rNaM=
+github.com/Lcat-Technologies/eardrum-interfaces v1.3.5/go.mod h1:27DqoR+ovyU8Yd2AiYBy7RbgLtLjXG57nC1NaBUuTaI=
 github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
 github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
 github.com/mattn/go-colorable v0.1.14 h1:9A9LHSqF/7dyVVX6g0U9cwm9pG3kP9gSzcuIPHPsaIE=
