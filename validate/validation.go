@@ -10,7 +10,10 @@ import (
 	"strings"
 	"time"
 
+	"runtime/debug"
+
 	"github.com/Lcat-Technologies/eardrum-interfaces/errors"
+	"github.com/Lcat-Technologies/eardrum-prefix/logs"
 )
 
 const (
@@ -22,19 +25,21 @@ const (
 
 // ValidateMobileFaceNetEmbeddingB64 strictly validates a MobileFaceNet base64 string.
 // It checks base64 compliance, length, and optional L2 normalization.
-func ValidateMobileFaceNetEmbeddingB64(b64Str string, checkNormalization bool) (bool, error) {
+func ValidateMobileFaceNetEmbeddingB64(b64Str string, checkNormalization bool, identifier string, role string) (bool, error) {
 	// 1. Strict base64 decoding
 	decodedBytes, err := base64.StdEncoding.Strict().DecodeString(b64Str)
 	if err != nil {
 		err1 := errors.New(errors.EAREmbeddingInvalidBase64, err)
-		err1.Log()
+		entry := err1.Log(identifier, role, string(debug.Stack()))
+		logs.Global.Add(entry)
 		return false, err1
 	}
 
 	// 2. Exact size check for MobileFaceNet (128 float32s = 512 bytes)
 	if len(decodedBytes) != ExpectedByteLen {
 		err1 := errors.New(errors.EAREmbeddingInvalidLength, pgerror.New("invalid byte length; MobileFaceNet embeddings must be exactly 512 bytes (128 float32s)"))
-		err1.Log()
+		entry := err1.Log(identifier, role, string(debug.Stack()))
+		logs.Global.Add(entry)
 		return false, err1
 	}
 
@@ -55,7 +60,8 @@ func ValidateMobileFaceNetEmbeddingB64(b64Str string, checkNormalization bool) (
 			// Guard against NaN or Infinity values leaking through
 			if math.IsNaN(float64(val)) || math.IsInf(float64(val), 0) {
 				err1 := errors.New(errors.EAREmbeddingInvalidFloatData, pgerror.New("embedding contains invalid float data (NaN or Inf)"))
-				err1.Log()
+				entry := err1.Log(identifier, role, string(debug.Stack()))
+				logs.Global.Add(entry)
 				return false, err1
 			}
 
@@ -67,7 +73,8 @@ func ValidateMobileFaceNetEmbeddingB64(b64Str string, checkNormalization bool) (
 		const epsilon = 1e-3
 		if math.Abs(magnitude-1.0) > epsilon {
 			err1 := errors.New(errors.EAREmbeddingNotNormalized, pgerror.New("embedding is not L2 normalized"))
-			err1.Log()
+			entry := err1.Log(identifier, role, string(debug.Stack()))
+			logs.Global.Add(entry)
 			return false, err1
 		}
 	}
@@ -80,10 +87,11 @@ ValidatePhoneNumber partially checks the validity of a phone number
 
 Warning: While ValidatePhoneNumber instills some guard rails it does not guarantee validity of a phone number but only checks for basic stuff like country code format
 */
-func ValidatePhoneNumber(phone_number string) error {
+func ValidatePhoneNumber(phone_number string, role string) error {
 	if phone_number == "" {
 		err1 := errors.New(errors.EARValidationInvalidPhone, pgerror.New("phone number is empty"))
-		err1.Log()
+		entry := err1.Log(phone_number, role, string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	regex := `^[+]{1}(?:[0-9\-\(\)\/\.\s?]){6,15}[0-9]{1}$`
@@ -91,12 +99,14 @@ func ValidatePhoneNumber(phone_number string) error {
 	matched, err := regexp.MatchString(regex, phone_number)
 	if err != nil {
 		err1 := errors.New(errors.EARValidationInvalidPhone, err)
-		err1.Log()
+		entry := err1.Log(phone_number, role, string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	if !matched {
 		err1 := errors.New(errors.EARValidationInvalidPhone, pgerror.New("Invalid phone number"))
-		err1.Log()
+		entry := err1.Log(phone_number, role, string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	return nil
@@ -110,10 +120,11 @@ Warning: While ValidateKenyanPhoneNumber instills some guard rails, and is more 
 func ValidateKenyanPhoneNumber(phone_number string) error {
 	if len(phone_number) != 13 {
 		err1 := errors.New(errors.EARValidationInvalidPhone, pgerror.New("Invalid phone number"))
-		err1.Log()
+		entry := err1.Log(phone_number, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
-	err := ValidatePhoneNumber(phone_number)
+	err := ValidatePhoneNumber(phone_number, "")
 	if err != nil {
 		return err
 	}
@@ -124,12 +135,14 @@ func ValidateKenyanPhoneNumber(phone_number string) error {
 func ValidateOtp(otp string) error {
 	if len(otp) < 6 {
 		err1 := errors.New(errors.EARValidationInvalidPhone, pgerror.New("Otp is less than six digits"))
-		err1.Log()
+		entry := err1.Log(otp, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	if len(otp) > 6 {
 		err1 := errors.New(errors.EARValidationInvalidPhone, pgerror.New("Otp is more than six digits"))
-		err1.Log()
+		entry := err1.Log(otp, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	return nil
@@ -139,7 +152,8 @@ func ValidateOtp(otp string) error {
 func ValidateName(name string) error {
 	if name == "" {
 		err1 := errors.New(errors.EARValidationInvalidName, pgerror.New("name is empty"))
-		err1.Log()
+		entry := err1.Log(name, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	return nil
@@ -149,7 +163,8 @@ func ValidateName(name string) error {
 func ValidatePassword(password string) error {
 	if len(password) < 8 {
 		err1 := errors.New(errors.EARValidationInvalidPassword, pgerror.New("password must be atleast 8 characters"))
-		err1.Log()
+		entry := err1.Log(password, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	return nil
@@ -164,7 +179,8 @@ func ValidateDate(date string) error {
 	_, err := time.Parse("2006-01-02", date)
 	if err != nil {
 		err1 := errors.New(errors.EARValidationInvalidDateFormat, err)
-		err1.Log()
+		entry := err1.Log(date, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	return nil
@@ -176,7 +192,8 @@ Checks the validity of a date that is in the past or current. Throws an error if
 func ValidatePastDate(date time.Time) error {
 	if date.After(time.Now()) {
 		err1 := errors.New(errors.EARValidationFutureDateNotAllowed, pgerror.New("cannot accept future date"))
-		err1.Log()
+		entry := err1.Log(date.Format(time.RFC3339), "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	return nil
@@ -188,14 +205,16 @@ func ValidatePastDate(date time.Time) error {
 func ValidateOfflineTransactionID(id string) error {
 	if strings.TrimSpace(id) == "" {
 		err1 := errors.New(errors.EARValidationInvalidOfflineTxId, pgerror.New("offline transaction ID cannot be empty"))
-		err1.Log()
+		entry := err1.Log(id, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 
 	parts := strings.Split(id, "_")
 	if len(parts) != 2 {
 		err1 := errors.New(errors.EARValidationInvalidOfflineTxId, pgerror.New("invalid offline transaction ID format: expected 'IMEI_Timestamp'"))
-		err1.Log()
+		entry := err1.Log(id, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 
@@ -205,21 +224,24 @@ func ValidateOfflineTransactionID(id string) error {
 	// 1. Validate device id
 	if err := validateDeviceID(device_id); err != nil {
 		err1 := errors.New(errors.EARValidationInvalidDeviceID, err)
-		err1.Log()
+		entry := err1.Log(id, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 
 	// 2. Validate Timestamp Structure (Must be 13 digits for millisecond Epoch)
 	if len(timestampStr) != 13 {
 		err1 := errors.New(errors.EARValidationInvalidUnixTimestamp, pgerror.New("invalid timestamp: must be a 13-digit millisecond Unix timestamp"))
-		err1.Log()
+		entry := err1.Log(id, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 
 	millis, err := strconv.ParseInt(timestampStr, 10, 64)
 	if err != nil {
 		err1 := errors.New(errors.EARValidationInvalidUnixTimestamp, fmt.Errorf("failed to parse numeric value: %w", err))
-		err1.Log()
+		entry := err1.Log(id, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 
@@ -229,26 +251,27 @@ func ValidateOfflineTransactionID(id string) error {
 
 	if millis < minTimestamp {
 		err1 := errors.New(errors.EARValidationInvalidUnixTimestamp, pgerror.New("invalid timestamp: date is too far in the past"))
-		err1.Log()
+		entry := err1.Log(id, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 	if millis > nowMillis+60000 { // Allow 1-minute buffer for minor client clock drift
 		err1 := errors.New(errors.EARValidationInvalidUnixTimestamp, pgerror.New("invalid timestamp: date cannot be in the future"))
-		err1.Log()
+		entry := err1.Log(id, "", string(debug.Stack()))
+		logs.Global.Add(entry)
 		return err1
 	}
 
 	return nil
 }
 
-//validate device Id checks the validity of a parsed device id
-func validateDeviceID(id string) error{
-	if len(id)>15{
+// validate device Id checks the validity of a parsed device id
+func validateDeviceID(id string) error {
+	if len(id) > 15 {
 		return nil
 	}
 	return nil
 }
-
 
 // validateIMEI checks if the IMEI is exactly 15 numeric digits and passes the Luhn checksum.
 func validateIMEI(imei string) error {
