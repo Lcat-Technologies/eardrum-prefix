@@ -1,6 +1,7 @@
 package logs
 
 import (
+	"fmt"
 	"sync"
 	"time"
 
@@ -130,4 +131,29 @@ func NewEntry(
 	}
 
 	Global.Add(e)
+}
+
+// PrintAllKeep prints every entry currently in the store without removing them.
+func (s *Store) PrintAllKeep() {
+	s.mu.Lock()
+	snapshot := make([]interfaces.LogEntry, len(s.entries))
+	copy(snapshot, s.entries)
+	s.mu.Unlock()
+
+	for _, e := range snapshot {
+		if e == nil {
+			continue
+		}
+		fmt.Printf(
+			"[%s] level=%s status=%s code=%s path=%s role=%s id=%s msg=%q\n",
+			e.LoggingTime().Format(time.RFC3339),
+			e.Level(),
+			e.Status(),
+			e.Code(),
+			e.Path(),
+			e.Role(),
+			e.Identifier(),
+			e.Message(),
+		)
+	}
 }
