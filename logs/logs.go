@@ -33,13 +33,8 @@ func (s *Store) Add(entry interfaces.LogEntry) {
 	//s.PrintAllKeep()
 }
 
-// TakeBatch removes up to limit entries from the front of the slice,
-// returns that batch, and leaves only the remaining entries in memory.
-func (s *Store) TakeBatch(limit int) []interfaces.LogEntry {
-	if limit <= 0 {
-		return nil
-	}
-
+// TakeBatch removes and returns all current log entries, leaving the store empty.
+func (s *Store) TakeBatch() []interfaces.LogEntry {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -47,20 +42,12 @@ func (s *Store) TakeBatch(limit int) []interfaces.LogEntry {
 		return nil
 	}
 
-	// Determine how many items to pull in this batch.
-	n := limit
-	if len(s.entries) < n {
-		n = len(s.entries)
-	}
+	// Copy entries into a new slice so the caller owns the returned slice independently.
+	batch := make([]interfaces.LogEntry, len(s.entries))
+	copy(batch, s.entries)
 
-	// Copy the batch into a new slice so the caller owns its backing array.
-	batch := make([]interfaces.LogEntry, n)
-	copy(batch, s.entries[:n])
-
-	// Shift remaining entries to the front and shrink the slice length.
-	remaining := len(s.entries) - n
-	copy(s.entries[:remaining], s.entries[n:])
-	s.entries = s.entries[:remaining]
+	// Reset length to 0 while keeping the underlying capacity.
+	s.entries = s.entries[:0]
 
 	return batch
 }
