@@ -27,8 +27,10 @@ func (s *Store) Add(entry interfaces.LogEntry) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
+	fmt.Println("adding entry")
 	s.entries = append(s.entries, entry)
+	fmt.Println("added entry")
+	s.PrintAllKeep()
 }
 
 // TakeBatch removes up to limit entries from the front of the slice,
